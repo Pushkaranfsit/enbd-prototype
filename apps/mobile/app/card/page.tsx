@@ -13,6 +13,27 @@ import { PasswordSheet, Screen, Section, Sheet } from '@/components/ui';
 
 const WALLETS: TokenWallet[] = ['apple_pay', 'google_pay', 'samsung_pay'];
 
+const PROVISION_STEPS: Record<TokenWallet, string[]> = {
+  apple_pay: [
+    'Select your card on the home screen',
+    'Click "Add to Apple Pay"',
+    'Enter your name and card number',
+    'Accept the T&Cs / Terms & Conditions',
+  ],
+  google_pay: [
+    'Select your card on the home screen',
+    'Click "Add to Google Pay"',
+    'Enter your name and card number',
+    'Accept the T&Cs / Terms & Conditions',
+  ],
+  samsung_pay: [
+    'Select your card on the home screen',
+    'Click "Add to Samsung Pay"',
+    'Enter your name and card number',
+    'Accept the T&Cs / Terms & Conditions',
+  ],
+};
+
 function demoPan(id: string, last4: string): { pan: string; cvv: string } {
   let h = 7;
   for (const ch of id) h = (h * 131 + ch.charCodeAt(0)) % 1_000_000_007;
@@ -30,6 +51,7 @@ export default function CardPage() {
   const [physical, setPhysical] = useState(false);
   const [limits, setLimits] = useState(false);
   const [block, setBlock] = useState(false);
+  const [tokenSheet, setTokenSheet] = useState<TokenWallet | null>(null);
   const w = session.wallet;
   const card = w ? cardForWallet(state, w.id) : undefined;
   useEffect(() => {
@@ -77,7 +99,7 @@ export default function CardPage() {
                         <Check size={14} /> Added
                       </span>
                     ) : (
-                      <Button size="sm" variant="secondary" disabled={frozen} onClick={() => act(dispatch({ type: 'CARD_TOKENIZE', cardId: card.id, wallet: k }, session.customerActor), `Added to ${TOKEN_WALLET_LABEL[k]}`)} data-testid={`token-${k}`}>
+                      <Button size="sm" variant="secondary" disabled={frozen} onClick={() => setTokenSheet(k)} data-testid={`token-${k}`}>
                         Add
                       </Button>
                     )}
@@ -138,6 +160,7 @@ export default function CardPage() {
       <PhysicalSheet open={physical} onClose={() => setPhysical(false)} cardId={card.id} />
       <LimitsSheet open={limits} onClose={() => setLimits(false)} walletId={w.id} />
       <BlockSheet open={block} onClose={() => setBlock(false)} cardId={card.id} hasPhysical={!!phys && ['delivered', 'activated'].includes(phys.status)} />
+      <TokenizeSheet open={!!tokenSheet} onClose={() => setTokenSheet(null)} wallet={tokenSheet} cardId={card.id} />
     </Screen>
   );
 }
@@ -313,6 +336,41 @@ function BlockSheet({ open, onClose, cardId, hasPhysical }: { open: boolean; onC
           </div>
         </>
       )}
+    </Sheet>
+  );
+}
+
+function TokenizeSheet({ open, onClose, wallet, cardId }: { open: boolean; onClose: () => void; wallet: TokenWallet | null; cardId: string }) {
+  const { dispatch } = useDemo();
+  const session = useSession();
+  const toast = useToast();
+  if (!wallet) return null;
+  const steps = PROVISION_STEPS[wallet];
+  const label = TOKEN_WALLET_LABEL[wallet];
+  return (
+    <Sheet open={open} onClose={onClose} title={`Add to ${label}`}>
+      <ol className="space-y-3" data-testid="tokenize-steps">
+        {steps.map((text, i) => (
+          <li key={i} className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
+              {i + 1}
+            </span>
+            <span className="text-sm text-ink leading-snug pt-0.5">{text}</span>
+          </li>
+        ))}
+      </ol>
+      <Button
+        size="lg"
+        className="mt-5 w-full"
+        data-testid="tokenize-confirm"
+        onClick={() => {
+          const r = dispatch({ type: 'CARD_TOKENIZE', cardId, wallet }, session.customerActor);
+          toast(r.ok ? (r.message ?? `Added to ${label}`) : (r.message ?? 'Not possible'), r.ok ? 'success' : 'error');
+          if (r.ok) onClose();
+        }}
+      >
+        Add to {label}
+      </Button>
     </Sheet>
   );
 }
