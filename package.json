@@ -1,0 +1,27 @@
+{
+  "name": "digital-wallet-prototypes",
+  "private": true,
+  "version": "1.0.0",
+  "description": "White-label digital wallet prototypes: Customer Mobile App and Admin Web Panel sharing one simulated wallet platform engine.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev-all.mjs",
+    "dev:mobile": "npm run dev -w @wallet/mobile",
+    "dev:admin": "npm run dev -w @wallet/admin",
+    "build": "npm run build -w @wallet/mobile && npm run build -w @wallet/admin",
+    "build:mobile": "npm run build -w @wallet/mobile",
+    "build:admin": "npm run build -w @wallet/admin",
+    "start:mobile": "npm run start -w @wallet/mobile",
+    "start:admin": "npm run start -w @wallet/admin",
+    "test": "npm run test -w @wallet/core",
+    "typecheck": "npm run typecheck -w @wallet/core && npm run typecheck -w @wallet/mobile && npm run typecheck -w @wallet/admin",
+    "test:e2e": "node tests/e2e/smoke.cjs",
+    "test:e2e:extended": "node tests/e2e/extended.cjs"
+  },
+  "engines": {
+    "node": ">=18.18 <25"
+  }
+}

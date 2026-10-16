@@ -1,0 +1,29 @@
+{
+  "name": "@wallet/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prototype A \u2014 Customer Mobile App (simulated)",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "prebuild": "node check-workspace.cjs",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@wallet/core": "1.0.0",
+    "lucide-react": "1.56.0",
+    "next": "15.5.27",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.6",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3"
+  }
+}
