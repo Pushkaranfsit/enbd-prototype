@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { BANK_ACCOUNT_BY_CODE, bankMirrorRecon, endpointLabel, fmtDateTime, fmtMoney } from '@wallet/core';
 import { useDemo } from '@wallet/core/store';
-import { AwaitingTag, Badge, Button, Card, KV, Mono, MovementTable, ToolButton, useToast } from '@wallet/core/ui';
+import { AwaitingTag, Badge, Button, KV, Mono, MovementTable, ToolButton, useToast } from '@wallet/core/ui';
 import { useAdmin } from '@/components/session';
-import { PageHeader, Stat, Table, Td, TxLink } from '@/components/ui';
+import { PageHeader, Panel, Stat, Table, Td, TxLink } from '@/components/ui';
 
 export default function AccountDetailPage() {
   const { code } = useParams<{ code: string }>();
@@ -21,6 +21,7 @@ export default function AccountDetailPage() {
     <div>
       <PageHeader
         title={`${def.code} ${def.name}`}
+        parent={{ label: 'Bank & settlement accounts', href: '/finance?tab=accounts' }}
         subtitle={`${def.heldAt} · ${def.role}`}
         info="finance"
         actions={
@@ -43,15 +44,15 @@ export default function AccountDetailPage() {
           </>
         }
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Stat label="Opening balance (illustrative)" value={fmtMoney(row.opening)} />
         <Stat label="Bank-reported (closing)" value={fmtMoney(row.bankBalance)} tool="adm.recon.mirror" />
         <Stat label="Internal mirror (ledger)" value={fmtMoney(row.mirrorBalance)} tool="adm.ledger" />
         <Stat label="Variance" value={fmtMoney(row.variance)} tone={row.variance ? 'bad' : 'good'} tool="ops.mirror_mismatch" />
         <Stat label="Reconciliation status" value={<Badge tone={row.status === 'Reconciled' ? 'green' : row.status === 'Timing differences' ? 'amber' : 'red'}>{row.status}</Badge>} />
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card title="Account information">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Panel title="Account information">
           <dl>
             <KV k="Identity">{def.identity}</KV>
             <KV k="Held at">{def.heldAt}</KV>
@@ -69,13 +70,13 @@ export default function AccountDetailPage() {
               ))}
             </ul>
           )}
-        </Card>
-        <Card title={`Timing differences — requested, not confirmed (${row.pending.length})`} actions={<ToolButton k="ops.bank_unconfirmed" size="xs" />} className="xl:col-span-2">
+        </Panel>
+        <Panel title={`Timing differences — requested, not confirmed (${row.pending.length})`} actions={<ToolButton k="ops.bank_unconfirmed" size="xs" />} className="lg:col-span-2">
           {row.pending.length ? <MovementTable movements={row.pending} /> : <p className="text-sm text-ink-muted">None.</p>}
-        </Card>
+        </Panel>
       </div>
       {(row.unmatchedBank.length > 0 || row.ledgerWithoutBank.length > 0 || row.duplicates.length > 0 || row.foreign.length > 0) && (
-        <Card className="mt-4" title="Unmatched, duplicates and other currencies" actions={<ToolButton k="ops.mirror_mismatch" size="xs" />}>
+        <Panel className="mt-4 h-auto" title="Unmatched, duplicates and other currencies" actions={<ToolButton k="ops.mirror_mismatch" size="xs" />}>
           {row.unmatchedBank.map((r) => (
             <div key={r.id} className="mb-1 flex flex-wrap items-center gap-2 text-xs">
               <Badge tone="red">Bank record without ledger entry</Badge>
@@ -99,28 +100,31 @@ export default function AccountDetailPage() {
               <Badge tone="amber">{f.currency} balance</Badge> bank {fmtMoney(f.bank, f.currency)} · mirror {fmtMoney(f.mirror, f.currency)}
             </div>
           ))}
-        </Card>
+        </Panel>
       )}
       <h2 className="mb-2 mt-6 text-sm font-semibold">Recorded bank transactions ({records.length})</h2>
-      <Table head={['Bank record', 'Business date', 'Amount', 'Reference', 'Description', 'Source', 'Movement', 'Counterparty', 'Match']} minWidth={1200}>
+      <Table
+        head={['Bank record', 'Business date', { label: 'Amount', align: 'right' }, 'Reference', 'Description', 'Source', 'Movement', 'Counterparty', 'Match']}
+        minWidth={1160}
+      >
         {records.map((r) => {
           const mv = r.movementId ? state.movements[r.movementId] : undefined;
           const matched = !!mv?.journalId;
           const other = mv ? (mv.from === code ? mv.to : mv.from) : undefined;
           return (
-            <tr key={r.id}>
+            <tr key={r.id} className="hover:bg-slate-50/80">
               <Td>
                 <Mono>{r.id}</Mono>
                 <div className="text-[11px] text-ink-faint">{fmtDateTime(r.at)}</div>
               </Td>
-              <Td>{r.businessDate}</Td>
-              <Td className={`tabular-nums font-medium ${r.amount < 0 ? 'text-ink' : 'text-emerald-700'}`}>{fmtMoney(r.amount, r.currency, { sign: true })}</Td>
+              <Td className="whitespace-nowrap">{r.businessDate}</Td>
+              <Td className={`whitespace-nowrap text-right font-medium tabular-nums ${r.amount < 0 ? 'text-ink' : 'text-emerald-700'}`}>{fmtMoney(r.amount, r.currency, { sign: true })}</Td>
               <Td>{r.reference.startsWith('TXN-') ? <TxLink id={r.reference} /> : <Mono>{r.reference}</Mono>}</Td>
               <Td className="max-w-[260px]">{r.description}</Td>
               <Td className="max-w-[200px] text-[11px] text-ink-muted">{r.source}</Td>
               <Td>{mv ? <Mono>{mv.id}</Mono> : '—'}</Td>
               <Td className="text-[11px]">{other ? endpointLabel(other) : '—'}</Td>
-              <Td>{matched ? <Badge tone="green">Matched → {mv?.journalId}</Badge> : <Badge tone="red">Unmatched</Badge>}</Td>
+              <Td className="whitespace-nowrap">{matched ? <Badge tone="green">Matched → {mv?.journalId}</Badge> : <Badge tone="red">Unmatched</Badge>}</Td>
             </tr>
           );
         })}

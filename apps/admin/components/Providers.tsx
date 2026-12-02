@@ -5,6 +5,7 @@ import { DemoStoreProvider } from '@wallet/core/store';
 import { ToastProvider, ToolDrawerProvider } from '@wallet/core/ui';
 import { AdminShell } from './AdminShell';
 import { AdminSessionProvider } from './session';
+import { AdminHeaderProvider } from './ui';
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -12,7 +13,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <ToastProvider>
         <ToolDrawerProvider>
           <AdminSessionProvider>
-            <AdminShell>{children}</AdminShell>
+            <AdminHeaderProvider>
+              <AdminShell>{children}</AdminShell>
+            </AdminHeaderProvider>
           </AdminSessionProvider>
         </ToolDrawerProvider>
       </ToastProvider>

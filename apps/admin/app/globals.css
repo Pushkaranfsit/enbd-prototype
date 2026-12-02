@@ -8,10 +8,11 @@
 
 html,
 body {
-  background: #f5f7fb;
+  background: #f6f8fb;
   color: rgb(var(--brand-navy));
   font-family: var(--brand-font);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 * {
