@@ -23,11 +23,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MODULES, ROLE_LABEL, WORK_DEFS, decodeSync, type ModuleId } from '@wallet/core';
 import { useDemo } from '@wallet/core/store';
 import { Badge, BrandLogo, BrandRuntime, Button, cx, Field, inputCls, Modal, useBrandTheme, useToast } from '@wallet/core/ui';
 import { MOBILE_URL, moduleForPath, moduleLabel, useAdmin } from './session';
+import { AdminHeaderHeading } from './ui';
 
 const ICONS: Record<ModuleId, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
@@ -58,7 +59,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [demoOpen, setDemoOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [code, setCode] = useState('');
-  const [lookup, setLookup] = useState('');
   const demoRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -98,90 +98,131 @@ export function AdminShell({ children }: { children: ReactNode }) {
     window.open(syncUrl(MOBILE_URL, path), '_blank', 'noopener');
   };
 
-  const submitLookup = (e: FormEvent) => {
-    e.preventDefault();
-    if (!lookup.trim()) return;
-    router.push(`/investigate?id=${encodeURIComponent(lookup.trim())}`);
-    setLookup('');
-  };
-
   const mod = moduleForPath(pathname);
   const allowed = !mod || admin.sees(mod);
   const visible = MODULES.filter((m) => admin.sees(m.id));
+  const headerFallback = pathname.startsWith('/accounts/')
+    ? 'Bank & settlement accounts'
+    : mod
+      ? moduleLabel(mod)
+      : pathname === '/help'
+        ? 'Help & info'
+        : pathname === '/simulator'
+          ? 'Simulator'
+          : 'Admin';
 
   const nav = (
-    <nav className="space-y-0.5 px-2" aria-label="Admin modules">
+    <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 scrollbar-thin" aria-label="Admin modules">
       {visible.map((n) => {
         const active = n.href === '/' ? pathname === '/' : pathname.startsWith(n.href) || moduleForPath(pathname) === n.id;
         const Icon = ICONS[n.id];
         const badge = badges[n.id] ?? 0;
         return (
-          <Link key={n.id} href={n.href} data-nav={n.id} className={cx('flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm', active ? 'bg-white/15 font-medium text-white' : 'text-white/75 hover:bg-white/10 hover:text-white')}>
-            <Icon size={16} />
-            <span className="flex-1">{n.label}</span>
-            {badge > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-semibold text-slate-900">{badge}</span>}
+          <Link
+            key={n.id}
+            href={n.href}
+            data-nav={n.id}
+            className={cx(
+              'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors duration-150',
+              active
+                ? 'bg-white/[0.12] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                : 'font-medium text-slate-300/85 hover:bg-white/[0.07] hover:text-white',
+            )}
+          >
+            {active && <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-sky-400" />}
+            <Icon size={16} strokeWidth={active ? 2 : 1.75} className={cx('shrink-0 transition-colors', active ? 'text-white' : 'text-slate-400 group-hover:text-white')} />
+            <span className="min-w-0 flex-1 truncate">{n.label}</span>
+            {badge > 0 && (
+              <span
+                className={cx(
+                  'ml-auto inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums leading-none',
+                  active ? 'bg-amber-400 text-slate-950' : 'bg-amber-400/90 text-slate-950',
+                )}
+              >
+                {badge}
+              </span>
+            )}
           </Link>
         );
       })}
-      {MODULES.length > visible.length && (
-        <p className="px-3 pt-3 text-[11px] text-white/45">
-          <Lock size={11} className="mr-1 inline" />
-          {MODULES.length - visible.length} tab(s) hidden for your role
-        </p>
-      )}
     </nav>
   );
 
   return (
     <div className="min-h-screen lg:pl-64">
       <BrandRuntime target="admin" />
-      <aside className={cx('fixed inset-y-0 left-0 z-50 w-64 overflow-y-auto bg-brand-navy pb-6 transition-transform lg:translate-x-0', navOpen ? 'translate-x-0' : '-translate-x-full')}>
-        <div className="flex items-center gap-2 px-4 py-4">
-          <span className="rounded-lg bg-white p-1">
-            <BrandLogo withName={false} size={28} />
+      <aside
+        className={cx(
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/10 bg-brand-navy transition-transform duration-200 lg:translate-x-0',
+          navOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-white/10 px-4">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/95 p-1 shadow-sm ring-1 ring-white/20">
+            <BrandLogo withName={false} size={24} />
           </span>
           <div className="min-w-0 flex-1 leading-tight text-white">
-            <div className="truncate text-sm font-semibold">{theme.adminAppName}</div>
-            <div className="truncate text-[11px] text-white/60">Admin web panel</div>
+            <div className="truncate text-[13px] font-semibold tracking-tight">{theme.adminAppName}</div>
+            <div className="truncate text-[11px] text-slate-300/70">Admin web panel</div>
           </div>
-          <button type="button" className="text-white lg:hidden" onClick={() => setNavOpen(false)} aria-label="Close navigation">
+          <button
+            type="button"
+            className="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white lg:hidden"
+            onClick={() => setNavOpen(false)}
+            aria-label="Close navigation"
+          >
             <X size={18} />
           </button>
         </div>
         {nav}
-        <p className="mx-4 mt-6 text-[10px] text-white/40">Prototype · simulated data</p>
+        <div className="mt-auto shrink-0 border-t border-white/10 px-4 py-3">
+          {MODULES.length > visible.length && (
+            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] text-slate-300/60">
+              <Lock size={11} className="shrink-0" />
+              <span>{MODULES.length - visible.length} tab(s) hidden for your role</span>
+            </p>
+          )}
+          <p className="text-[10px] tracking-wide text-slate-400/60">Prototype · simulated data</p>
+        </div>
       </aside>
-      {navOpen && <div className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={() => setNavOpen(false)} />}
+      {navOpen && <div className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden" onClick={() => setNavOpen(false)} />}
 
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b border-surface-line bg-white/95 px-4 py-2.5 backdrop-blur">
-          <button type="button" className="rounded-md p-1.5 hover:bg-surface-muted lg:hidden" onClick={() => setNavOpen(true)} aria-label="Open navigation">
-            <Menu size={18} />
-          </button>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            {admin.sees('investigate') && (
-              <form onSubmit={submitLookup} className="relative" role="search">
-                <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
-                <input
-                  aria-label="Open a record by exact ID"
-                  className={cx(inputCls, 'h-9 w-48 py-1 pl-8 text-xs sm:w-64')}
-                  placeholder="Open by ID (TXN, WAL, CUS, CRD)"
-                  value={lookup}
-                  onChange={(e) => setLookup(e.target.value)}
-                  data-testid="header-lookup"
-                />
-              </form>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            <Link href={`/help?t=${HELP_FOR[mod ?? 'dashboard'] ?? 'dashboard'}`} aria-label="Help and info" title="Help & info" className="rounded-full p-2 text-ink-muted hover:bg-surface-muted" data-testid="open-help">
-              <CircleHelp size={18} />
-            </Link>
-            <button type="button" onClick={() => setSupportOpen(true)} aria-label="Contact developer" title="Contact developer" className="rounded-full p-2 text-ink-muted hover:bg-surface-muted" data-testid="contact-developer">
-              <LifeBuoy size={18} />
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-sm sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <button
+              type="button"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-slate-100 hover:text-ink lg:hidden"
+              onClick={() => setNavOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={18} />
             </button>
-            <span className="ml-1 hidden items-center gap-2 rounded-full bg-surface-muted py-1 pl-1 pr-3 text-xs sm:flex" data-testid="current-user">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-[11px] font-semibold text-white">
+            <AdminHeaderHeading fallback={headerFallback} />
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href={`/help?t=${HELP_FOR[mod ?? 'dashboard'] ?? 'dashboard'}`}
+              aria-label="Help and info"
+              title="Help & info"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-ink"
+              data-testid="open-help"
+            >
+              <CircleHelp size={17} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSupportOpen(true)}
+              aria-label="Contact developer"
+              title="Contact developer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-ink"
+              data-testid="contact-developer"
+            >
+              <LifeBuoy size={17} />
+            </button>
+            <div className="mx-1.5 hidden h-5 w-px bg-slate-200 sm:block" aria-hidden />
+            <div className="hidden items-center gap-2.5 rounded-lg px-1.5 py-1 sm:flex" data-testid="current-user">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-navy text-[11px] font-semibold tracking-wide text-white">
                 {admin.user.name
                   .split(' ')
                   .map((p) => p[0])
@@ -189,13 +230,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   .join('')}
               </span>
               <span className="leading-tight">
-                <span className="block font-medium text-ink">{admin.user.name}</span>
-                <span className="block text-[10px] text-ink-muted">{admin.role?.name ?? 'Inactive'}</span>
+                <span className="block text-xs font-semibold text-ink">{admin.user.name}</span>
+                <span className="block text-[11px] font-medium text-ink-muted">{admin.role?.name ?? 'Inactive'}</span>
               </span>
-            </span>
+            </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1500px] flex-1 p-4 lg:p-6">
+        <main className="w-full flex-1 px-4 pt-4 pb-8 sm:px-6 sm:pt-5 sm:pb-8">
           {!ready ? (
             <div className="flex justify-center py-24" data-testid="loading">
               <span className="animate-pulse">

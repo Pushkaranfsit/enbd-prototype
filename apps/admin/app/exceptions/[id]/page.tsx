@@ -38,10 +38,11 @@ export default function ExceptionDetailPage() {
     <div>
       <PageHeader
         title={
-          <span className="flex flex-wrap items-center gap-2">
-            {exc.title} <SeverityBadge s={exc.severity} /> <ExceptionStatusBadge s={exc.status} />
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span className="truncate">{exc.title}</span> <SeverityBadge s={exc.severity} /> <ExceptionStatusBadge s={exc.status} />
           </span>
         }
+        parent={{ label: 'Exception Queue', href: '/exceptions' }}
         subtitle={
           <span>
             <span className="font-mono">{exc.id}</span> · {USE_CASE_LABEL[exc.useCase]} · raised {fmtDateTime(exc.createdAt)}

@@ -45,10 +45,11 @@ function CardRecord({ cardId }: { cardId: string }) {
     <div>
       <PageHeader
         title={
-          <span className="flex flex-wrap items-center gap-2">
-            Visa •••• {c.last4} <Badge tone={statusTone}>{c.status}</Badge>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span className="truncate">Visa •••• {c.last4}</span> <Badge tone={statusTone}>{c.status}</Badge>
           </span>
         }
+        parent={{ label: 'Investigate', href: '/investigate' }}
         subtitle={
           <span className="font-mono">
             {c.id} · wallet <TxLink id={c.walletId} />

@@ -36,6 +36,7 @@ function WalletRecord({ walletId }: { walletId: string }) {
     <div>
       <PageHeader
         title={<span className="font-mono">{w.id}</span>}
+        parent={{ label: 'Investigate', href: '/investigate' }}
         subtitle={
           <span>
             Wallet of customer <TxLink id={w.customerId} /> · VIBAN <Pii masked={formatIban(w.viban)} raw={formatIban(rw.viban)} revealed={pii.revealed} mono />

@@ -24,10 +24,12 @@ function BrandingInner() {
   const sp = useSearchParams();
   const router = useRouter();
   const tab = (TABS.some((t) => t.id === sp.get('tab')) ? sp.get('tab') : 'branding') as Tab;
+  const activeTab = TABS.find((t) => t.id === tab)!;
   return (
     <div>
       <PageHeader
         title="Branding & Config"
+        section={activeTab.label}
         info="branding"
       />
       <Tabs className="mb-4" value={tab} onChange={(t) => router.replace(`/branding?tab=${t}`)} tabs={TABS.map((t) => ({ id: t.id, label: t.label }))} />

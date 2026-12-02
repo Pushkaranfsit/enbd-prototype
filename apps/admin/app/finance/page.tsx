@@ -2,12 +2,11 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { Tabs } from '@wallet/core/ui';
 import { AccountsView } from '@/components/finance/Accounts';
 import { LedgerView } from '@/components/finance/Ledger';
 import { ReconciliationView } from '@/components/finance/Reconciliation';
 import { SettlementsView } from '@/components/finance/Settlements';
-import { PageHeader } from '@/components/ui';
+import { AdminTabs, PageHeader } from '@/components/ui';
 
 type Tab = 'recon' | 'safeguarding' | 'settlements' | 'ledger' | 'accounts';
 
@@ -26,8 +25,15 @@ function FinanceInner() {
   const meta = TABS.find((t) => t.id === tab)!;
   return (
     <div>
-      <PageHeader title="Finance & Recon" info="finance" />
-      <Tabs className="mb-4" value={tab} onChange={(t) => router.replace(`/finance?tab=${t}`)} tabs={TABS.map((t) => ({ id: t.id, label: t.label }))} />
+      <PageHeader title="Finance & Recon" section={meta.label} info="finance" />
+      <AdminTabs
+        className="mb-2.5"
+        variant="underline"
+        value={tab}
+        onChange={(t) => router.replace(`/finance?tab=${t}`)}
+        tabs={TABS.map((t) => ({ id: t.id, label: t.label }))}
+      />
+      <p className="mb-3.5 text-xs text-ink-muted">{meta.subtitle}</p>
       {tab === 'recon' && <ReconciliationView key="recon" initialTab="transactions" />}
       {tab === 'safeguarding' && <ReconciliationView key="sg" initialTab="safeguarding" />}
       {tab === 'settlements' && <SettlementsView />}

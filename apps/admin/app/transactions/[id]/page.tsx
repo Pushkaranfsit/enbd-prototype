@@ -59,10 +59,14 @@ function TransactionRecord({ txId }: { txId: string }) {
     <div>
       <PageHeader
         title={
-          <span className="flex flex-wrap items-center gap-2">
-            <Pii masked={t.title} raw={raw.title} revealed={pii.revealed} /> <StatusBadge status={t.status} />
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span className="truncate">
+              <Pii masked={t.title} raw={raw.title} revealed={pii.revealed} />
+            </span>{' '}
+            <StatusBadge status={t.status} />
           </span>
         }
+        parent={{ label: 'Investigate', href: '/investigate' }}
         subtitle={
           <span className="font-mono">
             {t.id} · {USE_CASE_LABEL[t.useCase]}

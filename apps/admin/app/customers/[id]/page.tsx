@@ -49,6 +49,7 @@ function CustomerRecord({ customerId }: { customerId: string }) {
     <div>
       <PageHeader
         title={<Pii masked={c.name} raw={rc.name} revealed={pii.revealed} />}
+        parent={{ label: 'Investigate', href: '/investigate' }}
         subtitle={
           <span className="flex flex-wrap items-center gap-x-2">
             <span className="font-mono">{c.id}</span> · <Pii masked={c.email} raw={rc.email} revealed={pii.revealed} /> · <Pii masked={c.mobile} raw={rc.mobile} revealed={pii.revealed} /> · {c.segment}

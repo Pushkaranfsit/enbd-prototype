@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { accountName, CHART, fmtAmount, fmtDateTime, fmtMoney, JOURNAL_TEMPLATES, rawBal, trialBalance, type Journal } from '@wallet/core';
 import { useDemo } from '@wallet/core/store';
-import { AwaitingTag, Badge, Card, HoldTable, Mono, PendingTable, Tabs, ToolButton } from '@wallet/core/ui';
-import { FilterInput, FilterSelect, Table, Td, TxLink } from '@/components/ui';
+import { AwaitingTag, Badge, HoldTable, Mono, PendingTable, ToolButton } from '@wallet/core/ui';
+import { AdminTabs, FilterBar, FilterInput, FilterSelect, Panel, Table, Td, TxLink } from '@/components/ui';
 
 type Tab = 'journals' | 'holds' | 'balances' | 'templates';
 
@@ -42,7 +42,8 @@ function LedgerInner() {
         <span className="flex-1">Wallet platform ledger — double-entry, append-only; corrections only by reversal or adjustment. Account codes are proposed (not client-confirmed).</span>
         <Badge tone={allBalanced ? 'green' : 'red'}>{allBalanced ? `All ${state.journals.length} journals balance by currency` : 'Unbalanced journal detected'}</Badge>
       </div>
-      <Tabs
+      <AdminTabs
+        variant="pills"
         className="mb-4"
         value={tab}
         onChange={setTab}
@@ -55,10 +56,23 @@ function LedgerInner() {
       />
       {tab === 'journals' && (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2 md:grid-cols-5">
-            <FilterInput label="Transaction / journal / reference" value={txn} onChange={setTxn} placeholder="TXN-…" />
-            <FilterSelect label="Account" value={acct} onChange={setAcct} options={[{ value: 'all', label: 'All accounts' }, ...CHART.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))]} />
+          <FilterBar meta={<span className="font-medium tabular-nums">{journals.length} journal(s)</span>}>
+            <FilterInput
+              className="lg:w-56"
+              label="Transaction / journal / reference"
+              value={txn}
+              onChange={setTxn}
+              placeholder="TXN-…"
+            />
             <FilterSelect
+              className="lg:w-64"
+              label="Account"
+              value={acct}
+              onChange={setAcct}
+              options={[{ value: 'all', label: 'All accounts' }, ...CHART.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))]}
+            />
+            <FilterSelect
+              className="lg:w-44"
               label="Posting type"
               value={type}
               onChange={setType}
@@ -70,22 +84,22 @@ function LedgerInner() {
                 { value: 'opening', label: 'Opening' },
               ]}
             />
-            <label className="flex items-end gap-2 pb-2 text-xs">
-              <input type="checkbox" checked={awaitingOnly} onChange={(e) => setAwaitingOnly(e.target.checked)} /> Awaiting client confirmation only
+            <label className="flex h-9 items-center gap-2 px-1 text-xs font-medium text-slate-700">
+              <input type="checkbox" checked={awaitingOnly} onChange={(e) => setAwaitingOnly(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300" />
+              Awaiting client confirmation only
             </label>
-          </div>
-          <p className="mb-2 text-xs text-ink-muted">{journals.length} journal(s)</p>
+          </FilterBar>
           <LedgerTable journals={journals.slice(0, 300)} onTxn={(id) => router.push(`/investigate?id=${id}`)} />
           {journals.length > 300 && <p className="mt-2 text-xs text-ink-muted">Showing the latest 300 journals.</p>}
         </>
       )}
       {tab === 'holds' && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <Card title="Holds (memo — reduce available balance, not posted)" actions={<ToolButton k="uc5.auth" size="xs" />}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Panel title="Holds (memo — reduce available balance, not posted)" actions={<ToolButton k="uc5.auth" size="xs" />}>
             <HoldTable holds={[...state.holds].reverse()} />
             {!state.holds.length && <p className="text-sm text-ink-muted">No holds.</p>}
-          </Card>
-          <Card title="Pending records (awaiting bank confirmation — not posted)" actions={<ToolButton k="ops.bank_unconfirmed" size="xs" />}>
+          </Panel>
+          <Panel title="Pending records (awaiting bank confirmation — not posted)" actions={<ToolButton k="ops.bank_unconfirmed" size="xs" />}>
             <PendingTable items={[...state.pending].filter((p) => p.status === 'awaiting_confirmation').reverse()} />
             {!state.pending.some((p) => p.status === 'awaiting_confirmation') && <p className="text-sm text-ink-muted">No pending records.</p>}
             <details className="mt-3 text-xs">
@@ -94,31 +108,31 @@ function LedgerInner() {
                 <PendingTable items={[...state.pending].filter((p) => p.status !== 'awaiting_confirmation').reverse().slice(0, 50)} />
               </div>
             </details>
-          </Card>
+          </Panel>
         </div>
       )}
       {tab === 'balances' && (
         <div className="space-y-4">
           {groups.map((g) => (
-            <Card key={g.title} title={g.title}>
-              <table className="w-full text-left text-xs">
+            <Panel key={g.title} title={g.title} bodyClassName="pt-2">
+              <table className="w-full table-fixed text-left text-xs">
                 <thead className="text-[11px] uppercase text-ink-faint">
                   <tr>
                     <th className="py-1.5">Account</th>
-                    <th className="py-1.5 text-right">Total debits</th>
-                    <th className="py-1.5 text-right">Total credits</th>
-                    <th className="py-1.5 text-right">Balance</th>
+                    <th className="w-[128px] py-1.5 text-right">Total debits</th>
+                    <th className="w-[128px] py-1.5 text-right">Total credits</th>
+                    <th className="w-[140px] py-1.5 text-right">Balance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-line">
+                <tbody className="divide-y divide-slate-100">
                   {g.codes.map((code) => {
                     const r = tb.find((x) => x.code === code)!;
                     return (
-                      <tr key={code}>
-                        <td className="py-1.5">
+                      <tr key={code} className="hover:bg-slate-50/80">
+                        <td className="py-1.5 pr-3">
                           <button
                             type="button"
-                            className="text-left hover:underline"
+                            className="text-left hover:text-brand-accent hover:underline"
                             onClick={() => {
                               setAcct(code);
                               setTab('journals');
@@ -136,21 +150,21 @@ function LedgerInner() {
                 </tbody>
               </table>
               {g.codes.includes('2100') && (
-                <div className="mt-2 border-t border-surface-line pt-2 text-xs">
+                <div className="mt-2 border-t border-slate-100 pt-2 text-xs">
                   <div className="mb-1 font-medium text-ink-muted">Wallet sub-ledgers</div>
                   {Object.keys(state.wallets).map((w) => (
-                    <div key={w} className="flex justify-between">
+                    <div key={w} className="flex justify-between py-0.5">
                       <Mono>{w}</Mono>
                       <span className="tabular-nums">{fmtMoney(-rawBal(state, '2100', w))}</span>
                     </div>
                   ))}
                 </div>
               )}
-            </Card>
+            </Panel>
           ))}
           {foreign.length > 0 && (
-            <Card title="Foreign-currency balances (kept separate by currency)">
-              <ul className="text-xs">
+            <Panel title="Foreign-currency balances (kept separate by currency)">
+              <ul className="space-y-1 text-xs">
                 {foreign.map(([k, v]) => (
                   <li key={k} className="flex justify-between">
                     <span>
@@ -162,7 +176,7 @@ function LedgerInner() {
                   </li>
                 ))}
               </ul>
-            </Card>
+            </Panel>
           )}
         </div>
       )}
@@ -189,42 +203,59 @@ function LedgerInner() {
 
 function LedgerTable({ journals, onTxn }: { journals: Journal[]; onTxn: (id: string) => void }) {
   return (
-    <Table head={['Transaction', 'Journal', 'Account', 'Debit', 'Credit', 'Ccy', 'Posting time', 'Original reference', 'Reversal / adjustment ref', 'Posting status']} minWidth={1250}>
+    <Table
+      head={[
+        'Transaction',
+        'Journal',
+        'Account',
+        { label: 'Debit', align: 'right' },
+        { label: 'Credit', align: 'right' },
+        'Ccy',
+        'Posting time',
+        'Original reference',
+        'Reversal / adjustment ref',
+        'Posting status',
+      ]}
+      minWidth={1220}
+    >
       {journals.map((j) =>
-        j.lines.map((l, i) => (
-          <tr key={`${j.id}-${i}`} className={i === 0 ? 'border-t-2 border-surface-line' : ''}>
-            <Td>{i === 0 && (j.txnId ? <TxLink id={j.txnId} /> : <span className="text-ink-faint">—</span>)}</Td>
-            <Td>
-              {i === 0 && (
-                <>
-                  <Mono>{j.id}</Mono>
-                  <div className="max-w-[220px] text-[11px] text-ink-muted">{j.description}</div>
-                </>
-              )}
-            </Td>
-            <Td>
-              <span className={l.credit ? 'pl-4' : ''}>
-                <Mono>{l.account}</Mono> {accountName(l.account)}
-                {l.sub ? <span className="text-ink-muted"> · {l.sub}</span> : null}
-              </span>
-            </Td>
-            <Td className="text-right tabular-nums">{l.debit ? fmtAmount(l.debit) : ''}</Td>
-            <Td className="text-right tabular-nums">{l.credit ? fmtAmount(l.credit) : ''}</Td>
-            <Td>{j.currency}</Td>
-            <Td className="whitespace-nowrap text-ink-muted">{i === 0 && fmtDateTime(j.postedAt)}</Td>
-            <Td>{i === 0 && <Mono>{j.ref}</Mono>}</Td>
-            <Td>{i === 0 && (j.reversalOf ? <Mono>↺ {j.reversalOf}</Mono> : j.adjustmentRef ? <Mono>✎ {j.adjustmentRef}</Mono> : '—')}</Td>
-            <Td>
-              {i === 0 && (
-                <div className="flex flex-col items-start gap-1">
-                  <Badge tone={j.type === 'reversal' ? 'violet' : j.type === 'adjustment' ? 'blue' : j.type === 'opening' ? 'slate' : 'green'}>Posted{j.type !== 'standard' ? ` · ${j.type}` : ''}</Badge>
-                  {j.bankMovementId && <span className="text-[10px] text-ink-faint">bank-confirmed</span>}
-                  {j.awaiting && <AwaitingTag compact />}
-                </div>
-              )}
-            </Td>
-          </tr>
-        )),
+        j.lines.map((l, i) => {
+          const first = i === 0 ? 'border-t-2 border-slate-200' : undefined;
+          return (
+            <tr key={`${j.id}-${i}`} className="hover:bg-slate-50/70">
+              <Td className={first}>{i === 0 && (j.txnId ? <TxLink id={j.txnId} /> : <span className="text-ink-faint">—</span>)}</Td>
+              <Td className={first}>
+                {i === 0 && (
+                  <>
+                    <Mono>{j.id}</Mono>
+                    <div className="max-w-[220px] text-[11px] text-ink-muted">{j.description}</div>
+                  </>
+                )}
+              </Td>
+              <Td className={first}>
+                <span className={l.credit ? 'pl-4' : ''}>
+                  <Mono>{l.account}</Mono> {accountName(l.account)}
+                  {l.sub ? <span className="text-ink-muted"> · {l.sub}</span> : null}
+                </span>
+              </Td>
+              <Td className={`whitespace-nowrap text-right tabular-nums ${first ?? ''}`}>{l.debit ? fmtAmount(l.debit) : ''}</Td>
+              <Td className={`whitespace-nowrap text-right tabular-nums ${first ?? ''}`}>{l.credit ? fmtAmount(l.credit) : ''}</Td>
+              <Td className={`whitespace-nowrap ${first ?? ''}`}>{j.currency}</Td>
+              <Td className={`whitespace-nowrap text-ink-muted ${first ?? ''}`}>{i === 0 && fmtDateTime(j.postedAt)}</Td>
+              <Td className={first}>{i === 0 && <Mono>{j.ref}</Mono>}</Td>
+              <Td className={first}>{i === 0 && (j.reversalOf ? <Mono>↺ {j.reversalOf}</Mono> : j.adjustmentRef ? <Mono>✎ {j.adjustmentRef}</Mono> : '—')}</Td>
+              <Td className={first}>
+                {i === 0 && (
+                  <div className="flex flex-col items-start gap-1">
+                    <Badge tone={j.type === 'reversal' ? 'violet' : j.type === 'adjustment' ? 'blue' : j.type === 'opening' ? 'slate' : 'green'}>Posted{j.type !== 'standard' ? ` · ${j.type}` : ''}</Badge>
+                    {j.bankMovementId && <span className="text-[10px] text-ink-faint">bank-confirmed</span>}
+                    {j.awaiting && <AwaitingTag compact />}
+                  </div>
+                )}
+              </Td>
+            </tr>
+          );
+        }),
       )}
     </Table>
   );
