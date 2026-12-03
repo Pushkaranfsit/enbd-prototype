@@ -6,7 +6,7 @@ import { walletTransactions, type Transaction } from '@wallet/core';
 import { useDemo } from '@wallet/core/store';
 import { cx } from '@wallet/core/ui';
 import { useSession } from '@/components/session';
-import { BalanceLock, Screen, TxnRow, txnView } from '@/components/ui';
+import { BalanceLock, groupByDay, Screen, TxnRow, txnView } from '@/components/ui';
 
 type Filter = 'all' | 'card' | 'in' | 'out';
 const FILTERS: Array<[Filter, string]> = [
@@ -30,21 +30,40 @@ function ActivityInner() {
   const list = walletTransactions(state, wallet.id).filter((t) => t.kind !== 'visa_fee' && match(t));
   return (
     <Screen title="Activity" back="/home" info="activity" right={<BalanceLock />}>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {FILTERS.map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setF(k)} className={cx('shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium', f === k ? 'bg-brand text-white' : 'bg-white text-ink-muted shadow-card')} data-testid={`filter-${k}`}>
-            {l}
-          </button>
-        ))}
-      </div>
-      <section className="rounded-2xl bg-white px-4 shadow-card">
-        <div className="divide-y divide-surface-line">
-          {list.map((t) => (
-            <TxnRow key={t.id} t={t} walletId={wallet.id} />
+      <div className="no-scrollbar -mx-4 overflow-x-auto px-4">
+        <div className="inline-flex gap-1 rounded-full border border-slate-200/70 bg-white/80 p-1 shadow-[0_1px_2px_rgb(15,23,42,0.04)] backdrop-blur-md" role="group" aria-label="Filter">
+          {FILTERS.map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={f === k}
+              onClick={() => setF(k)}
+              className={cx('shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition', f === k ? 'bg-brand text-white shadow-[0_4px_12px_-4px_rgb(var(--brand-primary)/0.6)]' : 'text-ink-muted hover:text-ink')}
+              data-testid={`filter-${k}`}
+            >
+              {l}
+            </button>
           ))}
-          {!list.length && <p className="py-8 text-center text-sm text-ink-muted">Nothing here yet</p>}
         </div>
-      </section>
+      </div>
+      {list.length ? (
+        groupByDay(list).map((g) => (
+          <section key={g.label} className="space-y-1.5">
+            <h2 className="eyebrow px-1">{g.label}</h2>
+            <div className="surface px-4 py-1">
+              <div className="divide-y divide-slate-100">
+                {g.items.map((t) => (
+                  <TxnRow key={t.id} t={t} walletId={wallet.id} timeOnly />
+                ))}
+              </div>
+            </div>
+          </section>
+        ))
+      ) : (
+        <section className="surface px-4">
+          <p className="py-10 text-center text-sm text-ink-muted">Nothing here yet</p>
+        </section>
+      )}
     </Screen>
   );
 }
