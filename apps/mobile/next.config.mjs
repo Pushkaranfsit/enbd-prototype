@@ -11,6 +11,8 @@ const nextConfig = {
   // Monorepo: trace files from the repository root (needed for Vercel builds).
   outputFileTracingRoot: path.join(here, '../../'),
   poweredByHeader: false,
+  // The dev-only Next.js indicator floats over the phone's bottom navigation at phone widths.
+  devIndicators: false,
   async redirects() {
     return [
       { source: '/viban', destination: '/add-money/bank', permanent: false },

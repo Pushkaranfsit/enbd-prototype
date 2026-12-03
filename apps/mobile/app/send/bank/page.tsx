@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { fmtMoney, formatIban, maskIban, parseMajorInput, validateIban, validateTransfer, type Beneficiary, type UC3Scenario } from '@wallet/core';
 import { useDemo } from '@wallet/core/store';
-import { Button, cx, inputCls, useToast } from '@wallet/core/ui';
+import { cx, useToast } from '@wallet/core/ui';
 import { useOutcomes } from '@/components/demo';
 import { useSession } from '@/components/session';
-import { AmountInput, newIdemKey, Result, Row, Screen, Section, Sheet } from '@/components/ui';
+import { AmountInput, Button, Chips, fieldCls, IconTile, newIdemKey, Result, Row, Screen, Section, Sheet, StatusPill } from '@/components/ui';
 
 type Step = 'beneficiary' | 'amount' | 'review' | 'result';
 const BEN_KEYS = ['uc3.edge.screening', 'uc3.edge.cooling_off', 'uc3.edge.invalid_iban', 'uc3.edge.restricted'];
@@ -62,26 +62,26 @@ export default function SendToBankPage() {
       {step === 'beneficiary' && (
         <>
           <Section className="!py-1">
-            <ul className="divide-y divide-surface-line">
+            <ul className="divide-y divide-slate-100">
               {bens.map((b) => (
                 <li key={b.id}>
-                  <button type="button" onClick={() => choose(b)} className="flex w-full items-center gap-3 py-3 text-left" data-testid={`ben-${b.id}`}>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand">
-                      <UserRound size={18} />
-                    </span>
+                  <button type="button" onClick={() => choose(b)} className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-3 rounded-2xl px-1 py-3 text-left transition hover:bg-slate-50 active:bg-slate-100/70" data-testid={`ben-${b.id}`}>
+                    <IconTile size={44}>
+                      <UserRound size={19} />
+                    </IconTile>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-ink">{b.name}</span>
-                      <span className="block font-mono text-[11px] text-ink-muted">{maskIban(b.iban)}</span>
+                      <span className="block text-[15px] font-medium text-ink">{b.name}</span>
+                      <span className="block font-mono text-[11px] tabular-nums text-ink-muted">{maskIban(b.iban)}</span>
                     </span>
-                    {b.screening === 'pending' && <span className="text-[11px] font-medium text-amber-700">Checking</span>}
-                    {b.screening === 'rejected' && <span className="text-[11px] font-medium text-rose-700">Unavailable</span>}
-                    {b.screening === 'cleared' && !b.coolingOffComplete && <span className="text-[11px] font-medium text-ink-muted">Available soon</span>}
+                    {b.screening === 'pending' && <StatusPill tone="amber">Checking</StatusPill>}
+                    {b.screening === 'rejected' && <StatusPill tone="red">Unavailable</StatusPill>}
+                    {b.screening === 'cleared' && !b.coolingOffComplete && <StatusPill tone="slate">Available soon</StatusPill>}
                   </button>
                 </li>
               ))}
             </ul>
           </Section>
-          <Button variant="secondary" size="lg" className="w-full rounded-xl" onClick={() => setAdding(true)} data-testid="ben-add">
+          <Button variant="secondary" size="lg" className="w-full" onClick={() => setAdding(true)} data-testid="ben-add">
             <Plus size={18} /> New beneficiary
           </Button>
         </>
@@ -90,18 +90,27 @@ export default function SendToBankPage() {
       {step === 'amount' && ben && (
         <>
           <Section>
-            <div className="text-center text-sm text-ink-muted">
-              To <span className="font-medium text-ink">{ben.name}</span>
+            <div className="flex justify-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 py-1 pl-1 pr-3 text-sm text-ink-muted">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-soft text-brand">
+                  <UserRound size={13} />
+                </span>
+                To <span className="font-semibold text-ink">{ben.name}</span>
+              </span>
             </div>
             <AmountInput value={amount} onChange={setAmount} autoFocus />
-            <select className={inputCls} value={purpose} onChange={(e) => setPurpose(e.target.value)} aria-label="Purpose">
+            <Chips values={[100, 500, 1000]} current={amount} onPick={(v) => setAmount(String(v))} />
+            <label className="mt-4 block">
+              <span className="eyebrow mb-1.5 block">Purpose</span>
+            <select className={fieldCls} value={purpose} onChange={(e) => setPurpose(e.target.value)} aria-label="Purpose">
               {['Family support', 'Rent', 'Education', 'Savings', 'Other'].map((p) => (
                 <option key={p}>{p}</option>
               ))}
             </select>
-            {amountIssues.length > 0 && <p className="mt-2 text-center text-xs text-rose-700">{amountIssues[0].message}</p>}
+            </label>
+            {amountIssues.length > 0 && <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-center text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15">{amountIssues[0].message}</p>}
           </Section>
-          <Button size="lg" className="w-full rounded-xl" disabled={issues.length > 0 || minor <= 0} onClick={() => setStep('review')} data-testid="uc3-review">
+          <Button size="lg" className="w-full" disabled={issues.length > 0 || minor <= 0} onClick={() => setStep('review')} data-testid="uc3-review">
             Continue
           </Button>
           <Button variant="ghost" className="w-full" onClick={() => setStep('beneficiary')}>
@@ -112,8 +121,12 @@ export default function SendToBankPage() {
 
       {step === 'review' && ben && (
         <>
-          <Section>
-            <dl className="divide-y divide-surface-line">
+          <Section title="Review">
+            <div className="pb-3 text-center">
+              <div className="text-[34px] font-bold tracking-tight tabular-nums text-ink">{fmtMoney(minor)}</div>
+              <div className="text-xs text-ink-muted">to {ben.name}</div>
+            </div>
+            <dl className="divide-y divide-slate-100 border-t border-dashed border-slate-200">
               <Row k="To" v={ben.name} />
               <Row k="IBAN" v={<span className="font-mono text-xs">{formatIban(ben.iban)}</span>} />
               <Row k="Bank" v={ben.bankName} />
@@ -122,7 +135,7 @@ export default function SendToBankPage() {
               <Row k="Total" v={<span className="text-base">{fmtMoney(minor + fee)}</span>} />
             </dl>
           </Section>
-          <Button size="lg" className="w-full rounded-xl" onClick={submit} data-testid="uc3-confirm">
+          <Button size="lg" className="w-full" onClick={submit} data-testid="uc3-confirm">
             Send {fmtMoney(minor)}
           </Button>
           <Button variant="ghost" className="w-full" onClick={() => setStep('amount')}>
@@ -153,7 +166,7 @@ export default function SendToBankPage() {
           </div>
           <button
             type="button"
-            className="w-full py-2 text-sm font-medium text-brand"
+            className="w-full rounded-full py-2.5 text-sm font-semibold text-brand transition hover:bg-brand-soft"
             onClick={() => {
               setStep('beneficiary');
               setTxnId(null);
@@ -187,10 +200,10 @@ function AddBeneficiary({ open, onClose, onAdded }: { open: boolean; onClose: ()
   return (
     <Sheet open={open} onClose={onClose} title="New beneficiary">
       <div className="space-y-3">
-        <input className={cx(inputCls, 'h-12')} value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" aria-label="Beneficiary name" data-testid="ben-name" />
+        <input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" aria-label="Beneficiary name" data-testid="ben-name" />
         <div>
-          <input className={cx(inputCls, 'h-12 font-mono')} value={iban} onChange={(e) => setIban(e.target.value.toUpperCase())} placeholder="IBAN (AE…)" aria-label="IBAN" data-testid="ben-iban" />
-          {iban && !chk.valid && <p className="mt-1 text-[11px] text-rose-700">{chk.reason}</p>}
+          <input className={cx(fieldCls, 'font-mono tabular-nums')} value={iban} onChange={(e) => setIban(e.target.value.toUpperCase())} placeholder="IBAN (AE…)" aria-label="IBAN" data-testid="ben-iban" />
+          {iban && !chk.valid && <p className="mt-1.5 text-[11px] font-medium text-rose-700">{chk.reason}</p>}
         </div>
         <Button
           size="lg"

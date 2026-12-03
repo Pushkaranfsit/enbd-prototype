@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useDemo } from '@wallet/core/store';
-import { Button, cx, useToast } from '@wallet/core/ui';
+import { cx, useToast } from '@wallet/core/ui';
 import { DEMO_PASSWORD, useSession } from './session';
-import { Sheet } from './ui';
+import { Button, fieldCls, Sheet } from './ui';
 
 /** Set / change card PIN: new PIN twice, then the app password. The PIN goes to the issuer processor — never stored. */
 export function PinSheet({ open, onClose, cardId, onDone, change }: { open: boolean; onClose: () => void; cardId: string; onDone?: () => void; change?: boolean }) {
@@ -58,7 +58,7 @@ export function PinSheet({ open, onClose, cardId, onDone, change }: { open: bool
             data-testid={step === 0 ? 'pin-new' : 'pin-confirm'}
           />
           <Keypad value={step === 0 ? a : b} onChange={step === 0 ? setA : setB} />
-          {err && <p className="mt-2 text-center text-xs text-rose-700">{err}</p>}
+          {err && <p className="mt-2 text-center text-xs font-medium text-rose-700">{err}</p>}
           <Button type="submit" size="lg" className="mt-3 w-full" data-testid="pin-next">
             Next
           </Button>
@@ -75,8 +75,8 @@ export function PinSheet({ open, onClose, cardId, onDone, change }: { open: bool
             onDone?.();
           }}
         >
-          <input type="password" autoFocus className="h-12 w-full rounded-lg border border-surface-line px-3 text-center" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password" data-testid="pin-password" />
-          {err && <p className="mt-2 text-center text-xs text-rose-700">{err}</p>}
+          <input type="password" autoFocus className={cx(fieldCls, 'text-center')} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password" data-testid="pin-password" />
+          {err && <p className="mt-2 text-center text-xs font-medium text-rose-700">{err}</p>}
           <Button type="submit" size="lg" className="mt-3 w-full" data-testid="pin-save">
             {change ? 'Change PIN' : 'Set PIN'}
           </Button>
@@ -88,9 +88,9 @@ export function PinSheet({ open, onClose, cardId, onDone, change }: { open: bool
 
 function PinDots({ value }: { value: string }) {
   return (
-    <div className="flex justify-center gap-4 py-3">
+    <div className="flex justify-center gap-5 pb-5 pt-2">
       {[0, 1, 2, 3].map((i) => (
-        <span key={i} className={cx('h-3.5 w-3.5 rounded-full', i < value.length ? 'bg-brand' : 'bg-slate-200')} />
+        <span key={i} className={cx('h-3.5 w-3.5 rounded-full transition-all duration-200', i < value.length ? 'scale-110 bg-brand shadow-[0_0_0_4px_rgb(var(--brand-primary)/0.12)]' : 'bg-slate-200')} />
       ))}
     </div>
   );
@@ -99,14 +99,14 @@ function PinDots({ value }: { value: string }) {
 function Keypad({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
   return (
-    <div className="mx-auto grid max-w-[260px] grid-cols-3 gap-2">
+    <div className="mx-auto grid max-w-[280px] grid-cols-3 gap-2.5">
       {keys.map((k, i) =>
         k ? (
           <button
             key={i}
             type="button"
             onClick={() => onChange(k === '⌫' ? value.slice(0, -1) : (value + k).slice(0, 4))}
-            className="h-12 rounded-xl bg-surface-muted text-lg font-medium text-ink active:bg-brand-soft"
+            className="btn-soft h-14 rounded-2xl border border-slate-200/70 bg-white text-xl font-semibold tabular-nums text-ink transition active:scale-95 active:bg-brand-soft"
             aria-label={k === '⌫' ? 'Delete' : k}
           >
             {k}

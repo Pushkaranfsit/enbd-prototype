@@ -1,15 +1,15 @@
 'use client';
 
-import { Ban, Check, ChevronRight, Eye, EyeOff, Gauge, Globe2, KeyRound, Landmark, List, Package, ReceiptText, ShoppingBag, Smartphone, Snowflake, Wifi } from 'lucide-react';
+import { Ban, Check, ChevronRight, Eye, EyeOff, Gauge, Globe2, KeyRound, Landmark, List, Package, ReceiptText, ShoppingBag, Smartphone, Snowflake, Truck, Wifi } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BLOCK_REASON_LABEL, cardForWallet, cardSpend, fmtMoney, TOKEN_WALLET_LABEL, type CardBlockReason, type TokenWallet } from '@wallet/core';
 import { useDemo } from '@wallet/core/store';
-import { Button, cx, inputCls, useToast } from '@wallet/core/ui';
+import { cx, useToast } from '@wallet/core/ui';
 import { CardFace } from '@/components/card';
 import { PinSheet } from '@/components/pin';
 import { useSession } from '@/components/session';
-import { PasswordSheet, Screen, Section, Sheet } from '@/components/ui';
+import { Button, fieldCls, IconTile, PasswordSheet, Screen, Section, Sheet, StatusPill } from '@/components/ui';
 
 const WALLETS: TokenWallet[] = ['apple_pay', 'google_pay', 'samsung_pay'];
 
@@ -73,6 +73,11 @@ export default function CardPage() {
 
       {blocked ? (
         <Section className="text-center">
+          <div className="mb-2 flex justify-center">
+            <IconTile tone="red" size={48}>
+              <Ban size={22} />
+            </IconTile>
+          </div>
           <p className="text-sm font-medium text-ink">This card is blocked{card.blockReason ? ` (${BLOCK_REASON_LABEL[card.blockReason].toLowerCase()})` : ''}.</p>
           <Button size="lg" className="mt-3 w-full" onClick={() => act(dispatch({ type: 'CARD_REPLACE', cardId: card.id }, session.customerActor), 'New card issued')} data-testid="card-replace">
             Get a new card
@@ -80,26 +85,30 @@ export default function CardPage() {
         </Section>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-2">
-            <Quick icon={reveal ? <EyeOff size={20} /> : <Eye size={20} />} label={reveal ? 'Hide' : 'Details'} onClick={() => (reveal ? setReveal(false) : setAskPw(true))} testid="card-details" disabled={frozen} />
-            <Quick icon={<Snowflake size={20} />} label={frozen ? 'Unfreeze' : 'Freeze'} active={frozen} onClick={() => act(dispatch({ type: 'CARD_UPDATE', cardId: card.id, status: frozen ? 'active' : 'frozen' }, session.customerActor), frozen ? 'Card unfrozen' : 'Card frozen')} testid="card-freeze" />
-            <Quick icon={<KeyRound size={20} />} label={card.pinSet ? 'Change PIN' : 'Set PIN'} onClick={() => setPin(true)} testid="card-pin" disabled={frozen} />
+          <div className="grid grid-cols-3 gap-3 pt-1">
+            <Quick icon={reveal ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />} label={reveal ? 'Hide' : 'Details'} onClick={() => (reveal ? setReveal(false) : setAskPw(true))} testid="card-details" disabled={frozen} />
+            <Quick icon={<Snowflake className="h-5 w-5" />} label={frozen ? 'Unfreeze' : 'Freeze'} active={frozen} onClick={() => act(dispatch({ type: 'CARD_UPDATE', cardId: card.id, status: frozen ? 'active' : 'frozen' }, session.customerActor), frozen ? 'Card unfrozen' : 'Card frozen')} testid="card-freeze" />
+            <Quick icon={<KeyRound className="h-5 w-5" />} label={card.pinSet ? 'Change PIN' : 'Set PIN'} onClick={() => setPin(true)} testid="card-pin" disabled={frozen} />
           </div>
 
           <Section title="Pay with your phone" className="!pb-2">
-            <ul className="divide-y divide-surface-line">
+            <ul className="divide-y divide-slate-100">
               {WALLETS.map((k) => {
                 const added = card.tokens.some((t) => t.wallet === k);
                 return (
                   <li key={k} className="flex items-center gap-3 py-2.5">
-                    <Smartphone size={18} className="text-ink-muted" />
-                    <span className="flex-1 text-sm text-ink">{TOKEN_WALLET_LABEL[k]}</span>
+                    <IconTile tone="slate">
+                      <Smartphone size={18} />
+                    </IconTile>
+                    <span className="flex-1 text-[15px] font-medium text-ink">{TOKEN_WALLET_LABEL[k]}</span>
                     {added ? (
-                      <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
-                        <Check size={14} /> Added
-                      </span>
+                      <StatusPill tone="green" dot={false}>
+                        <span className="inline-flex items-center gap-1">
+                          <Check size={12} strokeWidth={3} /> Added
+                        </span>
+                      </StatusPill>
                     ) : (
-                      <Button size="sm" variant="secondary" disabled={frozen} onClick={() => setTokenSheet(k)} data-testid={`token-${k}`}>
+                      <Button size="sm" variant="secondary" className="!rounded-full !px-4" disabled={frozen} onClick={() => setTokenSheet(k)} data-testid={`token-${k}`}>
                         Add
                       </Button>
                     )}
@@ -111,11 +120,13 @@ export default function CardPage() {
 
           <Section title="Physical card">
             {!phys && (
-              <button type="button" onClick={() => setPhysical(true)} className="flex w-full items-center gap-3 text-left" data-testid="card-physical">
-                <Package size={20} className="text-brand" />
+              <button type="button" onClick={() => setPhysical(true)} className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-3 rounded-2xl px-1 py-1 text-left transition hover:bg-slate-50" data-testid="card-physical">
+                <IconTile size={44}>
+                  <Package size={20} />
+                </IconTile>
                 <span className="flex-1">
-                  <span className="block text-sm font-medium text-ink">Get a physical card</span>
-                  <span className="block text-xs text-ink-muted">
+                  <span className="block text-[15px] font-medium text-ink">Get a physical card</span>
+                  <span className="block text-xs tabular-nums text-ink-muted">
                     {fmtMoney(state.config.physicalCardFee)} · 3–5 working days
                   </span>
                 </span>
@@ -133,8 +144,11 @@ export default function CardPage() {
               </div>
             )}
             {phys?.status === 'activated' && (
-              <div className="flex items-center gap-2 text-sm text-ink">
-                <Check size={16} className="text-emerald-600" /> Active — works at ATMs and in shops
+              <div className="flex items-center gap-3 text-sm font-medium text-ink">
+                <IconTile tone="green">
+                  <Check size={18} strokeWidth={2.6} />
+                </IconTile>
+                Active — works at ATMs and in shops
               </div>
             )}
           </Section>
@@ -165,22 +179,37 @@ export default function CardPage() {
   );
 }
 
+/** Compact card control: fixed 44px squircle + label. The active (Frozen) state only changes tint, never size. */
 function Quick({ icon, label, onClick, active, testid, disabled }: { icon: ReactNode; label: string; onClick: () => void; active?: boolean; testid?: string; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={cx('flex flex-col items-center gap-1.5 rounded-2xl py-3 text-xs font-medium shadow-card disabled:opacity-40', active ? 'bg-brand text-white' : 'bg-white text-ink')} data-testid={testid}>
-      {icon}
-      {label}
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={active}
+      className="group flex flex-col items-center gap-1.5 rounded-2xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-accent disabled:cursor-not-allowed disabled:opacity-40"
+      data-testid={testid}
+    >
+      <span
+        className={cx(
+          'flex h-11 w-11 items-center justify-center rounded-2xl border transition-colors duration-200 group-active:scale-95 group-disabled:group-active:scale-100',
+          active ? 'border-sky-300/80 bg-sky-50 text-sky-600' : 'border-slate-200/80 bg-white text-brand shadow-[0_1px_2px_rgb(15,23,42,0.05)] group-hover:bg-slate-50',
+        )}
+      >
+        {icon}
+      </span>
+      <span className={cx('text-xs font-medium', active ? 'text-sky-700' : 'text-slate-700')}>{label}</span>
     </button>
   );
 }
 
 function Toggle({ icon, label, checked, onChange, disabled }: { icon: ReactNode; label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <label className={cx('flex items-center gap-3 border-b border-surface-line py-3 last:border-0', disabled && 'opacity-50')}>
-      <span className="text-ink-muted">{icon}</span>
-      <span className="flex-1 text-sm text-ink">{label}</span>
+    <label className={cx('flex cursor-pointer items-center gap-3 border-b border-slate-100 py-3 last:border-0', disabled && 'cursor-not-allowed opacity-50')}>
+      <IconTile tone="slate">{icon}</IconTile>
+      <span className="flex-1 text-[15px] font-medium text-ink">{label}</span>
       <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span className="relative h-6 w-10 rounded-full bg-slate-300 transition peer-checked:bg-brand after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4" />
+      <span className="relative h-[30px] w-[50px] shrink-0 rounded-full bg-slate-200 shadow-[inset_0_1px_2px_rgb(15,23,42,0.12)] transition-colors duration-200 peer-checked:bg-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand-accent peer-focus-visible:ring-offset-2 after:absolute after:left-[3px] after:top-[3px] after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow-[0_2px_6px_rgb(15,23,42,0.2)] after:transition-transform after:duration-200 peer-checked:after:translate-x-5" />
     </label>
   );
 }
@@ -188,12 +217,12 @@ function Toggle({ icon, label, checked, onChange, disabled }: { icon: ReactNode;
 function Item({ icon, label, href, onClick, danger, testid }: { icon: ReactNode; label: string; href?: string; onClick?: () => void; danger?: boolean; testid?: string }) {
   const body = (
     <>
-      <span className={danger ? 'text-rose-600' : 'text-ink-muted'}>{icon}</span>
-      <span className={cx('flex-1 text-sm', danger ? 'font-medium text-rose-700' : 'text-ink')}>{label}</span>
+      <IconTile tone={danger ? 'red' : 'brand'}>{icon}</IconTile>
+      <span className={cx('flex-1 text-[15px] font-medium', danger ? 'text-rose-700' : 'text-ink')}>{label}</span>
       <ChevronRight size={18} className="text-ink-faint" />
     </>
   );
-  const cls = 'flex w-full items-center gap-3 border-b border-surface-line py-3 text-left last:border-0';
+  const cls = 'flex w-full items-center gap-3 border-b border-slate-100 py-3 text-left transition last:border-0 hover:bg-slate-50/60';
   return href ? (
     <Link href={href} className={cls}>
       {body}
@@ -209,13 +238,19 @@ function Tracker({ status }: { status: string }) {
   const steps = ['ordered', 'dispatched', 'delivered'];
   const at = steps.indexOf(status);
   return (
-    <ol className="flex items-center gap-2" data-testid="card-tracker">
-      {steps.map((s, i) => (
-        <li key={s} className="flex flex-1 flex-col items-center gap-1 text-center">
-          <span className={cx('h-2 w-full rounded-full', i <= at ? 'bg-brand' : 'bg-slate-200')} />
-          <span className={cx('text-[11px] capitalize', i <= at ? 'font-medium text-ink' : 'text-ink-faint')}>{s}</span>
-        </li>
-      ))}
+    <ol className="flex items-start" data-testid="card-tracker">
+      {steps.map((s, i) => {
+        const Icon = [Package, Truck, Check][i];
+        return (
+          <li key={s} className="relative flex flex-1 flex-col items-center gap-1.5 text-center">
+            {i > 0 && <span className={cx('absolute right-1/2 top-[17px] h-0.5 w-full', i <= at ? 'bg-brand' : 'bg-slate-200')} aria-hidden />}
+            <span className={cx('relative z-10 flex h-9 w-9 items-center justify-center rounded-2xl border transition', i <= at ? 'btn-cta border-transparent bg-brand text-white' : 'border-slate-200 bg-white text-ink-faint')}>
+              <Icon size={16} />
+            </span>
+            <span className={cx('text-[11px] capitalize', i <= at ? 'font-semibold text-ink' : 'text-ink-faint')}>{s}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -227,14 +262,14 @@ function PhysicalSheet({ open, onClose, cardId }: { open: boolean; onClose: () =
   const [addr, setAddr] = useState('Apartment 1204, Marina Gate 2, Dubai Marina');
   return (
     <Sheet open={open} onClose={onClose} title="Physical card">
-      <label className="block text-xs font-medium text-ink-muted">
-        Deliver to
-        <textarea className={cx(inputCls, 'mt-1 h-20')} value={addr} onChange={(e) => setAddr(e.target.value)} />
+      <label className="block">
+        <span className="eyebrow">Deliver to</span>
+        <textarea className={cx(fieldCls, '!h-24 mt-1.5 py-3')} value={addr} onChange={(e) => setAddr(e.target.value)} />
       </label>
-      <dl className="mt-3 divide-y divide-surface-line text-sm">
+      <dl className="mt-3 divide-y divide-slate-100 text-sm">
         <div className="flex justify-between py-2">
           <dt className="text-ink-muted">Fee</dt>
-          <dd className="font-medium">{fmtMoney(state.config.physicalCardFee)}</dd>
+          <dd className="font-semibold tabular-nums">{fmtMoney(state.config.physicalCardFee)}</dd>
         </div>
         <div className="flex justify-between py-2">
           <dt className="text-ink-muted">Delivery</dt>
@@ -277,10 +312,10 @@ function LimitsSheet({ open, onClose, walletId }: { open: boolean; onClose: () =
             </div>
             {k !== 'Per transaction' && (
               <>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (used / max) * 100)}%` }} />
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-gradient-to-r from-brand to-brand-accent transition-all" style={{ width: `${Math.min(100, (used / max) * 100)}%` }} />
                 </div>
-                <div className="mt-1 text-[11px] text-ink-muted">{fmtMoney(used)} used</div>
+                <div className="mt-1 text-[11px] tabular-nums text-ink-muted">{fmtMoney(used)} used</div>
               </>
             )}
           </div>
@@ -310,8 +345,8 @@ function BlockSheet({ open, onClose, cardId, hasPhysical }: { open: boolean; onC
         <>
           <div className="space-y-2">
             {(Object.keys(BLOCK_REASON_LABEL) as CardBlockReason[]).map((k) => (
-              <label key={k} className={cx('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm', reason === k ? 'border-brand bg-brand-soft/40' : 'border-surface-line')}>
-                <input type="radio" name="reason" checked={reason === k} onChange={() => setReason(k)} />
+              <label key={k} className={cx('flex cursor-pointer items-center gap-3 rounded-2xl border px-3.5 py-3 text-sm transition', reason === k ? 'border-rose-300 bg-rose-50/60 font-medium' : 'border-slate-200/80 hover:bg-slate-50')}>
+                <input type="radio" name="reason" className="h-4 w-4 accent-rose-600" checked={reason === k} onChange={() => setReason(k)} />
                 {BLOCK_REASON_LABEL[k]}
               </label>
             ))}
@@ -352,7 +387,7 @@ function TokenizeSheet({ open, onClose, wallet, cardId }: { open: boolean; onClo
       <ol className="space-y-3" data-testid="tokenize-steps">
         {steps.map((text, i) => (
           <li key={i} className="flex items-start gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
+            <span className="btn-cta flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-brand text-[11px] font-bold text-white">
               {i + 1}
             </span>
             <span className="text-sm text-ink leading-snug pt-0.5">{text}</span>

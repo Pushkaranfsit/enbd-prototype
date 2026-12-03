@@ -3,9 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useDemo } from '@wallet/core/store';
-import { Button, cx, inputCls } from '@wallet/core/ui';
+import { BrandLogo } from '@wallet/core/ui';
 import { DEMO_PASSWORD, useSession } from '@/components/session';
-import { ListItem, Screen, Sheet } from '@/components/ui';
+import { Button, fieldCls, ListItem, Screen, Sheet } from '@/components/ui';
 
 const digits = (s: string) => s.replace(/\D/g, '').slice(-9);
 
@@ -25,7 +25,7 @@ export default function SignInPage() {
   return (
     <Screen title="Sign in" back="/" info="security">
       <form
-        className="space-y-3 pt-4"
+        className="space-y-3 pt-2"
         onSubmit={(e) => {
           e.preventDefault();
           const c = people.find((p) => digits(p.mobile) === digits(mobile));
@@ -33,13 +33,19 @@ export default function SignInPage() {
           go(c.id);
         }}
       >
-        <input className={cx(inputCls, 'h-12')} inputMode="tel" placeholder="Mobile number" value={mobile} onChange={(e) => setMobile(e.target.value)} aria-label="Mobile number" data-testid="signin-mobile" />
-        <input className={cx(inputCls, 'h-12')} type="password" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password" data-testid="signin-password" autoComplete="current-password" />
-        {err && <p className="text-xs text-rose-700">{err}</p>}
-        <Button type="submit" size="lg" className="w-full rounded-xl" data-testid="signin-submit">
+        <div className="flex flex-col items-center pb-4 pt-2 text-center">
+          <span className="rounded-[20px] border border-slate-200/70 bg-white p-2 shadow-[0_8px_30px_rgb(15,23,42,0.06)]">
+            <BrandLogo withName={false} size={44} />
+          </span>
+          <h2 className="mt-4 text-[22px] font-bold tracking-tight text-ink">Welcome back</h2>
+        </div>
+        <input className={`${fieldCls} tabular-nums`} inputMode="tel" placeholder="Mobile number" value={mobile} onChange={(e) => setMobile(e.target.value)} aria-label="Mobile number" data-testid="signin-mobile" />
+        <input className={fieldCls} type="password" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password" data-testid="signin-password" autoComplete="current-password" />
+        {err && <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15">{err}</p>}
+        <Button type="submit" size="lg" className="!mt-5 w-full" data-testid="signin-submit">
           Sign in
         </Button>
-        <button type="button" onClick={() => setPick(true)} className="w-full py-2 text-center text-sm font-medium text-brand" data-testid="signin-demo">
+        <button type="button" onClick={() => setPick(true)} className="w-full rounded-full py-2.5 text-center text-sm font-semibold text-brand transition hover:bg-brand-soft" data-testid="signin-demo">
           Use a demo account
         </button>
       </form>

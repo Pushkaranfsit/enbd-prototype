@@ -11,7 +11,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <DemoStoreProvider surface="mobile">
       <ToastProvider>
-        <ToolDrawerProvider>
+        <ToolDrawerProvider variant="sheet" hostId="phone-frame">
           <SessionProvider>
             <OutcomesProvider>
               <PhoneShell>{children}</PhoneShell>

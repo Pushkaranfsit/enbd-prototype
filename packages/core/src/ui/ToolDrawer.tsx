@@ -1,8 +1,9 @@
 'use client';
 
 import { Banknote, CheckCircle2, Circle, Wrench, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CLASSIFICATION_LABEL, NO_BANK_MOVEMENT, type Classification } from '../config/business';
+import { AWAITING, CLASSIFICATION_LABEL, NO_BANK_MOVEMENT, type Classification } from '../config/business';
 import { CLIENT_QUOTES, CLIENT_TIMING } from '../engine/clientProcess';
 import { transactionMatching } from '../engine/recon';
 import { USE_CASE_LABEL } from '../engine/selectors';
@@ -24,16 +25,42 @@ const Ctx = createContext<{ open: (stepKey: string, txnId?: string) => void; clo
 const ToolButtonsVisible = createContext(false);
 export const ToolButtonsProvider = ToolButtonsVisible.Provider;
 
-export function ToolDrawerProvider({ children }: { children: ReactNode }) {
+/** How the technical drawer is presented. 'panel' (default, Admin) = right slide-over; 'sheet' (Mobile) = bottom sheet. */
+export type ToolDrawerVariant = 'panel' | 'sheet';
+const VariantCtx = createContext<ToolDrawerVariant>('panel');
+
+/**
+ * `variant` and `hostId` are opt-in presentation options. Without them the drawer renders
+ * exactly as before (right-hand panel), so existing consumers are unaffected.
+ * `hostId`: element to render the sheet inside (e.g. the mobile phone frame); falls back to the viewport.
+ */
+export function ToolDrawerProvider({ children, variant = 'panel', hostId }: { children: ReactNode; variant?: ToolDrawerVariant; hostId?: string }) {
   const [ctx, setCtx] = useState<DrawerCtx | null>(null);
   const open = useCallback((stepKey: string, txnId?: string) => setCtx({ stepKey, txnId }), []);
   const close = useCallback(() => setCtx(null), []);
   const value = useMemo(() => ({ open, close }), [open, close]);
   return (
     <Ctx.Provider value={value}>
-      {children}
-      {ctx && <ToolDrawer stepKey={ctx.stepKey} txnId={ctx.txnId} onClose={close} />}
+      <VariantCtx.Provider value={variant}>
+        {children}
+        {ctx && (variant === 'sheet' ? <ToolSheet stepKey={ctx.stepKey} txnId={ctx.txnId} onClose={close} hostId={hostId} /> : <ToolDrawer stepKey={ctx.stepKey} txnId={ctx.txnId} onClose={close} />)}
+      </VariantCtx.Provider>
     </Ctx.Provider>
+  );
+}
+
+/** Awaiting-client badge: the shared AwaitingTag in the panel; a refined amber callout pill in the mobile sheet. */
+function Awaiting({ className }: { className?: string }) {
+  const variant = useContext(VariantCtx);
+  if (variant !== 'sheet') return <AwaitingTag compact className={className} />;
+  return (
+    <span
+      title={AWAITING}
+      className={cx('inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-gradient-to-b from-amber-50 to-amber-100/60 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 shadow-[inset_0_1px_0_rgb(255,255,255,0.7)]', className)}
+    >
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      Awaiting client confirmation
+    </span>
   );
 }
 
@@ -121,7 +148,7 @@ function ToolDrawer({ stepKey, txnId, onClose }: { stepKey: string; txnId?: stri
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <Mono className="text-ink-faint">{step.key}</Mono>
                 {step.edge && <Badge tone="orange">Edge case</Badge>}
-                {awaiting && <AwaitingTag compact />}
+                {awaiting && <Awaiting />}
                 {txnId && <TxnChip txnId={txnId} />}
               </div>
             </div>
@@ -145,6 +172,95 @@ function ToolDrawer({ stepKey, txnId, onClose }: { stepKey: string; txnId?: stri
         </footer>
       </aside>
     </div>
+  );
+}
+
+/** Mobile presentation: bottom sheet with segmented, scrollable tabs. Same content and tabs as the panel. */
+function ToolSheet({ stepKey, txnId, onClose, hostId }: { stepKey: string; txnId?: string; onClose: () => void; hostId?: string }) {
+  const step = getToolStep(stepKey);
+  const [tab, setTab] = useState<TabId>('overview');
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => setHost((hostId && document.getElementById(hostId)) || document.body), [hostId]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    panel.current?.focus();
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, host]);
+  useEffect(() => setTab('overview'), [stepKey]);
+  if (!host) return null;
+  const inFrame = host !== document.body;
+  const awaiting = step.status.includes('awaiting_client') || step.ledger.rows.some((r) => r.awaiting);
+  return createPortal(
+    <div className={cx(inFrame ? 'absolute' : 'fixed', 'inset-0 z-[80] flex items-end')} role="presentation">
+      <div className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]" onClick={onClose} style={{ animation: 'fade-in .2s ease-out' }} />
+      <div
+        ref={panel}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Technical details: ${step.title}`}
+        className="relative flex max-h-[90%] w-full flex-col overflow-hidden rounded-t-[28px] border-t border-white/60 bg-white shadow-[0_-12px_40px_rgb(15,23,42,0.2)] outline-none"
+        style={{ animation: 'sheet-up .28s cubic-bezier(.22,1,.36,1)' }}
+      >
+        <header className="shrink-0 px-5 pt-2.5">
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200" aria-hidden />
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-brand-accent/20 bg-gradient-to-b from-brand-soft to-white text-brand-accent shadow-[inset_0_1px_0_rgb(255,255,255,0.8)]">
+              <Wrench size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {USE_CASE_LABEL[step.useCase]} {step.edge ? '· Edge case' : '· Step'}
+              </div>
+              <h2 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-tight text-ink">{step.title}</h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close and return to the same screen" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-ink-muted transition hover:bg-slate-200 active:scale-95">
+              <X size={16} />
+            </button>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <Mono className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">{step.key}</Mono>
+            {step.edge && <Badge tone="orange">Edge case</Badge>}
+            {awaiting && <Awaiting />}
+            {txnId && <TxnChip txnId={txnId} />}
+          </div>
+          <div className="-mx-5 mt-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div role="tablist" aria-label="Technical details" className="inline-flex gap-1 rounded-2xl bg-slate-100 p-1">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  className={cx(
+                    'whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition',
+                    tab === t.id ? 'bg-white text-brand shadow-[0_1px_3px_rgb(15,23,42,0.12)]' : 'text-ink-muted hover:text-ink',
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </header>
+        <div className="flex-1 overflow-y-auto border-t border-slate-100 px-5 py-4 text-sm">
+          {tab === 'overview' && <OverviewTab step={step} />}
+          {tab === 'apis' && <ApisTab step={step} />}
+          {tab === 'ledger' && <LedgerTab step={step} txnId={txnId} />}
+          {tab === 'bank' && <BankTab step={step} txnId={txnId} />}
+          {tab === 'recon' && <ReconTab step={step} txnId={txnId} />}
+          {tab === 'errors' && <ErrorsTab step={step} />}
+          {tab === 'status' && <StatusTab step={step} />}
+        </div>
+        <footer className="shrink-0 border-t border-slate-100 bg-slate-50/80 px-5 py-2.5 text-[11px] leading-relaxed text-ink-faint">
+          Prototype — every external call and money movement is simulated. No integration is live. Close to return to the same screen; the workflow state is kept.
+        </footer>
+      </div>
+    </div>,
+    host,
   );
 }
 
@@ -264,7 +380,7 @@ function LedgerTab({ step, txnId }: { step: ToolStep; txnId?: string }) {
                         <Badge tone={r.kind === 'hold' ? 'blue' : r.kind === 'pending' ? 'amber' : r.kind === 'reversal' ? 'violet' : r.kind === 'adjustment' ? 'indigo' : 'green'}>
                           {r.kind === 'hold' ? 'Hold (memo, not posted)' : r.kind === 'pending' ? 'Pending record' : r.kind === 'reversal' ? 'Reversal' : r.kind === 'adjustment' ? 'Adjustment (maker-checker)' : 'Posted'}
                         </Badge>
-                        {r.awaiting && <AwaitingTag compact />}
+                        {r.awaiting && <Awaiting />}
                       </div>
                       <div className="mt-1">{r.condition}</div>
                       <div className="mt-1 text-ink-muted">Why: {r.why}</div>
@@ -407,7 +523,7 @@ function StatusTab({ step }: { step: ToolStep }) {
           <li key={c} className={cx('flex items-center gap-2 rounded-lg border px-3 py-2', has.has(c) ? 'border-brand-accent/40 bg-brand-soft/50' : 'border-surface-line opacity-60')}>
             {has.has(c) ? <CheckCircle2 size={16} className="text-brand-accent" /> : <Circle size={16} className="text-ink-faint" />}
             <span className={cx('text-sm', has.has(c) && 'font-medium')}>{CLASSIFICATION_LABEL[c]}</span>
-            {has.has(c) && c === 'awaiting_client' && <AwaitingTag compact className="ml-auto" />}
+            {has.has(c) && c === 'awaiting_client' && <Awaiting className="ml-auto" />}
           </li>
         ))}
       </ul>

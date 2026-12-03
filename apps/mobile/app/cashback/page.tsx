@@ -4,9 +4,8 @@ import { Coffee, Dumbbell, Gift, ShoppingBasket, Sparkles, Tv } from 'lucide-rea
 import Link from 'next/link';
 import { walletTransactions } from '@wallet/core';
 import { useDemo } from '@wallet/core/store';
-import { cx } from '@wallet/core/ui';
 import { useSession } from '@/components/session';
-import { Balance, BalanceLock, Screen, Section, when } from '@/components/ui';
+import { Balance, BalanceLock, IconTile, Screen, Section, StatusPill, when, type Tone } from '@/components/ui';
 
 const OFFERS = [
   { name: 'Groceries', icon: ShoppingBasket },
@@ -15,12 +14,12 @@ const OFFERS = [
   { name: 'Fitness', icon: Dumbbell },
 ];
 
-const STATE: Record<string, [string, string]> = {
-  pending: ['Pending', 'text-amber-700'],
-  available: ['Added', 'text-emerald-700'],
-  cancelled: ['Cancelled', 'text-ink-faint'],
-  clawed_back: ['Reversed', 'text-ink-faint'],
-  not_eligible: ['Not eligible', 'text-ink-faint'],
+const STATE: Record<string, [string, Tone]> = {
+  pending: ['Pending', 'amber'],
+  available: ['Added', 'green'],
+  cancelled: ['Cancelled', 'slate'],
+  clawed_back: ['Reversed', 'slate'],
+  not_eligible: ['Not eligible', 'slate'],
 };
 
 export default function CashbackPage() {
@@ -32,46 +31,54 @@ export default function CashbackPage() {
   const earned = list.filter((t) => t.meta.cashbackState === 'available').reduce((s, t) => s + t.amount, 0);
   return (
     <Screen title="Rewards" info="cashback" right={<BalanceLock />}>
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 via-orange-400 to-rose-400 p-5 text-white shadow-card">
-        <div className="flex items-center gap-2 text-sm text-white/90">
-          <Gift size={18} /> Cashback earned
+      <div className="noise relative isolate overflow-hidden rounded-[28px] border border-white/30 bg-gradient-to-br from-amber-400 via-orange-400 to-rose-400 p-5 text-white shadow-[0_18px_40px_-18px_rgb(234,88,12,0.7)]">
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-white/85">
+          <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-white/40 bg-white/25">
+            <Gift size={15} />
+          </span>
+          Cashback earned
         </div>
-        <div className="mt-1 text-3xl font-semibold">
+        <div className="mt-3 text-[34px] font-bold leading-none tracking-tight">
           <Balance v={earned} testid="cashback-earned" />
         </div>
-        <div className="mt-1 text-xs text-white/90">
-          Pending <Balance v={pending} testid="cashback-pending" />
+        <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/20 px-2.5 py-1 text-[11px] font-medium backdrop-blur-md">
+          <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />
+          Pending <Balance v={pending} className="font-semibold" testid="cashback-pending" />
         </div>
-        <Sparkles size={80} className="absolute -bottom-4 -right-3 text-white/20" />
+        <Sparkles size={96} className="absolute -bottom-5 -right-3 -z-10 text-white/20" />
       </div>
 
       <Section title={`Earn ${state.config.cashbackRatePct}% back with your card`}>
         <div className="grid grid-cols-4 gap-2">
           {OFFERS.map((o) => (
-            <div key={o.name} className="flex flex-col items-center gap-1.5 rounded-xl bg-surface-muted py-3 text-center">
-              <o.icon size={22} className="text-orange-500" />
-              <span className="text-[11px] font-medium text-ink">{o.name}</span>
+            <div key={o.name} className="flex flex-col items-center gap-2 text-center">
+              <IconTile tone="orange" size={52}>
+                <o.icon size={22} />
+              </IconTile>
+              <span className="text-[11px] font-semibold text-ink">{o.name}</span>
             </div>
           ))}
         </div>
       </Section>
 
       <Section title="History" className="!pb-1">
-        <div className="divide-y divide-surface-line">
+        <div className="divide-y divide-slate-100">
           {list.map((t) => {
-            const [label, cls] = STATE[String(t.meta.cashbackState)] ?? [t.customerStatus, 'text-ink-muted'];
+            const [label, tone] = STATE[String(t.meta.cashbackState)] ?? [t.customerStatus, 'slate' as Tone];
             return (
-              <Link key={t.id} href={`/tx/${t.id}`} className="flex items-center gap-3 py-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-50 text-orange-500">
-                  <Gift size={18} />
-                </span>
+              <Link key={t.id} href={`/tx/${t.id}`} className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-3 transition hover:bg-slate-50">
+                <IconTile tone="orange" size={44}>
+                  <Gift size={19} />
+                </IconTile>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink">{String(t.meta.merchant)}</span>
-                  <span className="block text-xs text-ink-muted">{when(t.createdAt)}</span>
+                  <span className="block truncate text-[15px] font-medium text-ink">{String(t.meta.merchant)}</span>
+                  <span className="block text-xs tabular-nums text-ink-muted">{when(t.createdAt)}</span>
                 </span>
-                <span className="text-right">
-                  <Balance v={t.amount} className="block text-sm font-semibold" />
-                  <span className={cx('block text-[11px] font-medium', cls)}>{label}</span>
+                <span className="flex flex-col items-end gap-1">
+                  <Balance v={t.amount} className="block text-[15px] font-semibold" />
+                  <StatusPill tone={tone} className="!px-2 !py-0.5 !text-[10px]">
+                    {label}
+                  </StatusPill>
                 </span>
               </Link>
             );
