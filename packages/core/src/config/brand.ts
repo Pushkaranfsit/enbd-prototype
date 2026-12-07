@@ -43,7 +43,7 @@ export const brand: BrandConfig = {
   key: 'enbd',
   clientName: 'Emirates NBD',
   clientShortName: 'ENBD',
-  mobileAppName: 'Emirates NBD Wallet',
+  mobileAppName: 'Client Wallet',
   adminAppName: 'Wallet Operations Console',
   tagline: 'Your everyday digital wallet',
   logo: {
