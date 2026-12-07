@@ -154,7 +154,8 @@ async function asUser(a, id) {
 
   // ---------------------------------------------------------------- UC6 P2P incl. QR
   await page.goto(M + '/send/wallet');
-  await page.click('[data-testid="p2p-WAL-100002"]');
+  await page.click('[data-testid="p2p-scan"]');
+  await page.click('[data-testid="qr-WAL-100002"]');
   await page.fill('input[aria-label="Amount"]', '150');
   await page.click('[data-testid="p2p-review"]');
   await page.click('[data-testid="p2p-send"]');

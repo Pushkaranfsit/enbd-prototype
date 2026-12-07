@@ -105,7 +105,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     app: 'mobile',
     title: 'Send to a wallet and QR code',
     faqs: [
-      { q: 'How do I send?', a: 'Choose a contact by mobile number or scan their QR code. Money arrives instantly.' },
+      { q: 'How do I send?', a: 'Scan the recipient’s QR code. Money arrives instantly.' },
       { q: 'What is my QR code for?', a: 'Others scan it to send you money. If they don’t have the app, it asks them to download it.' },
       { q: 'Limits?', a: 'See Fees and limits. Large transfers may be checked before they arrive.' },
     ],

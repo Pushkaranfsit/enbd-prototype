@@ -11,7 +11,6 @@ import { useSession } from '@/components/session';
 import { AmountInput, Button, Chips, fieldCls, ListItem, newIdemKey, Result, Row, Screen, Section, Sheet } from '@/components/ui';
 
 type Step = 'recipient' | 'amount' | 'review' | 'result';
-const digits = (s: string) => s.replace(/\D/g, '').slice(-9);
 const initials = (n: string) =>
   n
     .split(' ')
@@ -42,9 +41,7 @@ export default function SendToWalletPage() {
   const minor = parseMajorInput(amount) ?? 0;
   const now = new Date().toISOString();
   const q = query.trim();
-  const byMobile = q.replace(/\D/g, '').length >= 9 ? contacts.find((x) => digits(x.c.mobile) === digits(q)) : undefined;
   const typedId = /^WAL-/i.test(q) ? q.toUpperCase() : '';
-  const filtered = q && !byMobile && !typedId ? contacts.filter((x) => x.c.name.toLowerCase().includes(q.toLowerCase())) : contacts;
   const recipient = state.wallets[toId];
   const recName = recipient ? state.customers[recipient.customerId]?.name : undefined;
   const recIssues = toId ? validateP2P(state, w.id, toId, 1, now).filter((i) => ['uc6.edge.invalid_recipient', 'uc6.edge.cannot_receive'].includes(i.toolKey)) : [];
@@ -79,25 +76,20 @@ export default function SendToWalletPage() {
           <div className="flex gap-2">
             <label className="relative flex-1">
               <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />
-              <input className={cx(fieldCls, 'pl-11')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or mobile number" aria-label="Recipient" data-testid="p2p-to" />
+              <input className={cx(fieldCls, 'pl-11')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Wallet ID, e.g. WAL-100002" aria-label="Recipient" data-testid="p2p-to" />
             </label>
             <button type="button" onClick={() => setScan(true)} aria-label="Scan QR code" className="btn-cta flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white transition active:scale-95" data-testid="p2p-scan">
               <ScanLine size={22} />
             </button>
           </div>
-          {(byMobile || typedId) && (
-            <Button size="lg" className="w-full" onClick={() => pick(byMobile?.w.id ?? typedId, 'mobile')} data-testid="p2p-continue">
-              Continue{byMobile ? ` to ${byMobile.c.name}` : ''}
+          {typedId && (
+            <Button size="lg" className="w-full" onClick={() => pick(typedId, 'mobile')} data-testid="p2p-continue">
+              Continue
             </Button>
           )}
-          {q.replace(/\D/g, '').length >= 9 && !byMobile && !typedId && <p className="rounded-xl bg-white/70 px-3 py-2 text-center text-xs text-ink-muted ring-1 ring-inset ring-slate-200/70">No wallet found for this number. Invite them to download the app.</p>}
-          <Section title="Contacts" className="!py-2">
-            <div className="divide-y divide-slate-100">
-              {filtered.map(({ w: x, c }) => (
-                <ListItem key={x.id} testid={`p2p-${x.id}`} onClick={() => pick(x.id, 'mobile')} icon={<span className="text-xs font-semibold">{initials(c.name)}</span>} label={c.name} sub={`${c.mobile.slice(0, 7)} ••• ${c.mobile.slice(-4)}`} />
-              ))}
-            </div>
-          </Section>
+          <Button variant="secondary" size="lg" className="w-full" onClick={() => setScan(true)} data-testid="p2p-scan-cta">
+            <QrCode size={18} /> Scan recipient&apos;s QR code
+          </Button>
         </>
       )}
 

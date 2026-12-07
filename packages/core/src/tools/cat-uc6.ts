@@ -33,7 +33,7 @@ export const UC6_STEPS: ToolStep[] = [
     key: 'uc6.recipient',
     title: 'UC6 · Choose recipient',
     useCase: 'UC6',
-    overview: { what: 'Customer chooses a demo recipient or enters a wallet ID; the recipient wallet is validated.', why: 'Prevents sending to invalid or inactive wallets.', owner: 'Internal platform transfer service', customerSees: 'Contacts and wallet ID entry.' },
+    overview: { what: 'Customer chooses a demo recipient or enters a wallet ID; the recipient wallet is validated.', why: 'Prevents sending to invalid or inactive wallets.', owner: 'Internal platform transfer service', customerSees: 'QR scan and wallet ID entry.' },
     apis: ['svc_p2p'],
     ledger: noLedger('Nothing posted.'),
     bank: bank6,
